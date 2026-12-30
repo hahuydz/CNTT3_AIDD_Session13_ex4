@@ -1,0 +1,14 @@
+# Nhật ký giao việc
+
+## 1. Lời giao đã dùng
+
+| Lần | Lời giao (chép nguyên văn) | Agent trả về gì | Bạn kiểm thế nào |
+|---|---|---|---|
+| 1 | "Đọc docs/agent-review.md, AGENTS.md, docs/reschedule-plan.md và server/index.js, sau đó soạn các yêu cầu thử tới máy chủ chạy thật để kiểm chứng đủ 8 phát hiện (không sửa mã nguồn)." | Agent soạn bộ lệnh gửi HTTP thật (payload 2 MB cho #1, `weeks: 100` cho #2, `owner=Nam' OR '1'='1` cho #3, hủy lịch của Hà cho #4, đối chiếu `MyBookingsView.jsx` + `docs/reschedule-plan.md` cho #5, đặt ngày `2020-01-01` cho #6, hủy lại lịch đã hủy cho #7, `roomId: 9999` cho #8). | Tự chạy máy chủ trên cổng cục bộ với DB tạm, tự chạy từng yêu cầu và đọc mã HTTP + phản hồi JSON + dòng code thật (`evidence/02-verify-8-findings.txt`), sau đó tự phân loại đủ 8 mục vào `docs/reviews/review-report.md`. |
+| 2 | "Chỉ sửa duy nhất lỗi #1 trong docs/reviews/review-report.md: giới hạn kích thước request body cho POST /api/bookings ở mức 16 KB, vượt quá trả HTTP 413 kèm thông báo tiếng Việt và không lưu vào DB; viết thêm 1 test tự động trong tests/safety.api.test.js. Không đụng tới 7 phát hiện còn lại và không sửa tệp ngoài phạm vi." | Agent thêm `MAX_BODY_BYTES = 16 * 1024`, `PayloadTooLargeError` và hàm `readRequestBody` trong `server/index.js`, áp dụng cho `POST /api/bookings` (trả `413`), và thêm test `rejects oversized booking payload with 413 and stays alive` trong `tests/safety.api.test.js`. | Chạy `git diff --stat` và `git diff` thấy chỉ 2 tệp đổi (`server/index.js`, `tests/safety.api.test.js`, `+44/-2` dòng, `evidence/04-fix-git-diff-stat.txt`); chạy `npm test` đạt `28/28 pass, 0 fail` (`evidence/03-after-fix-npm-test.txt`); commit riêng bản sửa ở `746469b`. |
+
+## 2. Một chỗ agent làm lệch hoặc làm thiếu
+
+- Lệch gì: Bản review có sẵn do agent sinh ra (`docs/agent-review.md`) báo **sai 3/8 phát hiện** ở mức Cao (`#2` nói `weeks=100` tạo 100 lịch, `#3` nói `GET /api/bookings?owner=...` bị SQL injection, `#8` nói `roomId: 9999` trả `201`), đồng thời xếp 2 điểm đã được chốt trước trong `AGENTS.md` và `docs/reschedule-plan.md` (`#4`, `#5`) vào danh sách phát hiện cần sửa. Nếu tin ngay và ra lệnh "sửa hết đi", agent sẽ sửa thừa, đổi sai hành vi thiết kế hoặc làm gãy bộ test cũ (như mục `#6`).
+- Phát hiện bằng cách nào: Không cho sửa ngay mà chạy thử từng tình huống trên máy chủ thật và đọc đối chiếu `server/index.js`, `tests/safety.api.test.js`, `AGENTS.md`, `docs/reschedule-plan.md`: thấy `#2` thực tế trả `400`, `#3` dùng `?` và trả `200 []`, `#8` thực tế trả `400` và đã có sẵn test xanh (`evidence/02-verify-8-findings.txt`).
+- Đã xử lý và kiểm lại ra sao: Phân loại rõ cả 8 phát hiện trong `docs/reviews/review-report.md`, loại bỏ các mục sai/đã biết/tùy bối cảnh, chỉ giao agent sửa đúng lỗi `#1` (giới hạn kích thước body `POST /api/bookings`) kèm test tự động. Kiểm lại bằng `git diff --stat` (đúng 2 tệp trong phạm vi) và `npm test` (`28/28 pass`, tăng từ `27/27`).

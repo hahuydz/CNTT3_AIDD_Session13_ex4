@@ -1,0 +1,8 @@
+#1 Oversized 2MB title -> HTTP 201 {"ok":true} | saved title length = 2097152
+#2 repeatWeekly weeks=100 -> HTTP 400 {"error":"Số tuần lặp phải là số nguyên từ 2 đến 12"}
+#3 SQLi ?owner=Nam' OR '1'='1 -> HTTP 200 count=0 body=[]
+#4 Cancel booking cua Ha (khong dang nhap theo AGENTS.md muc 6) -> HTTP 200 {"ok":true,"id":5,"status":"cancelled","cancelledIds":[5]}
+#5 MyBookingsView khong co nut doi gio -> xac nhan trong src/MyBookingsView.jsx va docs/reschedule-plan.md (Task 4: Chua lam, de dot sau)
+#6 Dat lich ngay da qua (2020-01-01) -> HTTP 201 {"ok":true}
+#7 Huy lai lich da huy -> HTTP 200 {"ok":true,"id":5,"status":"cancelled","cancelledIds":[]}
+#8 Phong khong ton tai (roomId=9999) -> HTTP 400 {"error":"Thông tin chưa hợp lệ"}
